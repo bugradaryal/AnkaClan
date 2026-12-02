@@ -7,12 +7,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "data:import": "node scripts/import-statshark.mjs",
-    "data:try-fetch": "node scripts/fetch-statshark.mjs",
-    "test": "node --test scripts/normalize.test.mjs scripts/import.test.mjs scripts/fetch.test.mjs"
+    "data:fetch-wt-profiles": "node scripts/fetch-war-thunder-profiles.mjs",
+    "test": "node --test scripts/normalize.test.mjs scripts/import.test.mjs scripts/fetch.test.mjs scripts/war-thunder-profiles.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.106.1",
+    "cheerio": "^1.2.0",
     "framer-motion": "^14.9.0",
     "lucide-react": "^1.70.0",
     "react": "^19.3.1",

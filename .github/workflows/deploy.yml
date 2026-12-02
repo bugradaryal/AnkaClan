@@ -1,14 +1,14 @@
-name: Import data and deploy
+name: Update War Thunder profiles and deploy
 
 on:
   push:
     branches: [master]
   schedule:
-    - cron: "23 3 * * 1"   # once a day
-  workflow_dispatch:       # "Run workflow" button
+    - cron: "23 3 * * *"
+  workflow_dispatch:
 
 permissions:
-  contents: write   # lets the job commit the imported data
+  contents: write
   pages: write
   id-token: write
 
@@ -37,28 +37,30 @@ jobs:
       - run: npm ci
       - run: npm test
 
-      # 1) A StatShark JSON file saved by hand into frontend/data-inbox/ is imported: latest data + a new snapshot.
-      - name: Import StatShark file (if present)
+      - name: Fetch and validate War Thunder profiles
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CF_CLEARANCE: ${{ secrets.CF_CLEARANCE }}
+          WT_USER_AGENT: ${{ vars.WT_USER_AGENT }}
         run: |
-          if [ -f data-inbox/anka_squadron.json ]; then
-            node scripts/import-statshark.mjs data-inbox/anka_squadron.json
+          if [ "$EVENT_NAME" = "push" ] && [ -f public/data/player-profiles.json ]; then
+            echo "Code push: keep the last validated profile data; scheduled/manual runs refresh it."
+          elif [ -n "$CF_CLEARANCE" ]; then
+            node scripts/fetch-war-thunder-profiles.mjs
+          elif [ -f public/data/player-profiles.json ]; then
+            echo "::warning::CF_CLEARANCE is missing; retaining the last valid War Thunder profile JSON."
           else
-            echo "No file in data-inbox; keeping the data that is already in the repository."
+            echo "::error::Set the CF_CLEARANCE repository secret before the first profile update."
+            exit 1
           fi
 
-      # 2) At most once per 24 hours: one plain request to StatShark. It sends no tokens and does not try to pass the
-      #    Cloudflare/Turnstile check; if StatShark refuses, the existing data stays and the log shows a warning.
-      - name: Try StatShark (once per 24 hours)
-        run: node scripts/fetch-statshark.mjs
-
-      - name: Commit the imported data
+      - name: Commit updated profile data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data
+          git add public/data/player-profiles.json
           if ! git diff --cached --quiet; then
-            git commit -m "data: update StatShark squad data"
-            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git commit -m "data: update War Thunder player profiles"
             git push
           fi
 

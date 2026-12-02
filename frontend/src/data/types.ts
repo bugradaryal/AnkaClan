@@ -1,5 +1,32 @@
 export type PeriodKey = 'total' | 'monthly'
 
+export type ProfileMetric = number | string | null
+
+export interface WarThunderModeStats {
+  key: string
+  label: string
+  metrics: Record<string, ProfileMetric>
+}
+
+export interface WarThunderMatch {
+  mode: string | null
+  result: string | null
+  date: string | null
+  mission: string | null
+  vehicle: string | null
+  kills: ProfileMetric
+  deaths: ProfileMetric
+  score: ProfileMetric
+}
+
+export interface WarThunderProfile {
+  nick: string
+  fields: Record<string, ProfileMetric>
+  modes: WarThunderModeStats[]
+  metrics: Record<string, ProfileMetric>
+  matches: WarThunderMatch[]
+}
+
 /** One mode in one period. Every value can be null: the source leaves things out. */
 export interface ModeStats {
   rating: number | null // StatShark mode rating ("wt8" in the JSON)
@@ -22,13 +49,15 @@ export interface Player {
   activity: { current: number | null; total: number | null; periods: Record<string, number> }
   personalRating: number | null
   modes: PlayerModes
+  warThunderProfile?: WarThunderProfile
 }
 
 export interface SquadData {
   schemaVersion: number
-  source: 'statshark'
+  source: 'statshark' | 'warthunder'
   importedAt: string
   sourceUpdatedAt: string | null
+  warThunderProfilesFetchedAt?: string
   squad: {
     sourceId: string | null
     name: string | null

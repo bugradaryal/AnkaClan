@@ -1,6 +1,5 @@
 
 import { useMemo, useState } from 'react'
-import { roleLabel } from '../../data/roles'
 import {
   dash,
   formatDate,
@@ -9,7 +8,7 @@ import {
   formatTwoDecimals,
   formatWhole,
 } from '../../utils/format'
-import type { Row } from './rows'
+import { numericMetric, numericValue, type Row, winRate } from './rows'
 
 type Value = number | string | null
 
@@ -23,16 +22,16 @@ interface Column {
 
 const columns: Column[] = [
   { key: 'name', label: 'Player', numeric: false, value: (r) => r.name, render: (r) => r.name },
-  { key: 'role', label: 'Role', numeric: false, value: (r) => r.role, render: (r) => roleLabel(r.role) },
-  { key: 'joined', label: 'Joined', numeric: false, value: (r) => r.joinedAt, render: (r) => formatDate(r.joinedAt) },
-  { key: 'activity', label: 'Activity', numeric: true, value: (r) => r.activity, render: (r) => formatNumber(r.activity) },
-  { key: 'games', label: 'Games', numeric: true, value: (r) => r.stats?.games ?? null, render: (r) => formatNumber(r.stats?.games) },
-  { key: 'winRate', label: 'Win rate', numeric: true, value: (r) => r.stats?.winRate ?? null, render: (r) => formatRate(r.stats?.winRate) },
-  { key: 'kps', label: 'Kills/spawn', numeric: true, value: (r) => r.stats?.killsPerSpawn ?? null, render: (r) => formatTwoDecimals(r.stats?.killsPerSpawn) },
-  { key: 'position', label: 'Avg. team pos.', numeric: true, value: (r) => r.stats?.avgTeamPosition ?? null, render: (r) => formatRate(r.stats?.avgTeamPosition) },
-  { key: 'score', label: 'Avg. score', numeric: true, value: (r) => r.stats?.avgScore ?? null, render: (r) => formatWhole(r.stats?.avgScore) },
-  { key: 'rating', label: 'Rating', numeric: true, value: (r) => r.stats?.rating ?? null, render: (r) => formatWhole(r.stats?.rating) },
-  { key: 'interaction', label: 'Interaction', numeric: true, value: (r) => r.stats?.interaction ?? null, render: (r) => formatWhole(r.stats?.interaction) },
+  { key: 'level', label: 'Level', numeric: true, value: (r) => numericValue(r.profile?.fields.level), render: (r) => formatWhole(numericValue(r.profile?.fields.level)) },
+  { key: 'squadron', label: 'Squadron', numeric: false, value: (r) => String(r.profile?.fields.squadron ?? ''), render: (r) => String(r.profile?.fields.squadron ?? dash) },
+  { key: 'registrationDate', label: 'Registered', numeric: false, value: (r) => String(r.profile?.fields.registrationDate ?? ''), render: (r) => formatDate(String(r.profile?.fields.registrationDate ?? '')) },
+  { key: 'battles', label: 'Battles', numeric: true, value: (r) => numericMetric(r.stats, 'battles'), render: (r) => formatNumber(numericMetric(r.stats, 'battles')) },
+  { key: 'victories', label: 'Victories', numeric: true, value: (r) => numericMetric(r.stats, 'victories'), render: (r) => formatNumber(numericMetric(r.stats, 'victories')) },
+  { key: 'winRate', label: 'Win rate', numeric: true, value: (r) => winRate(r.stats), render: (r) => formatRate(winRate(r.stats)) },
+  { key: 'airTargetsDestroyed', label: 'Air targets', numeric: true, value: (r) => numericMetric(r.stats, 'airTargetsDestroyed'), render: (r) => formatNumber(numericMetric(r.stats, 'airTargetsDestroyed')) },
+  { key: 'groundTargetsDestroyed', label: 'Ground targets', numeric: true, value: (r) => numericMetric(r.stats, 'groundTargetsDestroyed'), render: (r) => formatNumber(numericMetric(r.stats, 'groundTargetsDestroyed')) },
+  { key: 'deaths', label: 'Deaths', numeric: true, value: (r) => numericMetric(r.stats, 'deaths'), render: (r) => formatNumber(numericMetric(r.stats, 'deaths')) },
+  { key: 'kd', label: 'K/D', numeric: true, value: (r) => numericMetric(r.stats, 'kd'), render: (r) => formatTwoDecimals(numericMetric(r.stats, 'kd')) },
 ]
 
 interface Props {
@@ -51,7 +50,7 @@ export function PlayerTable({
   onOpen,
 }: Props) {
   const [query, setQuery] = useState('')
-  const [sortKey, setSortKey] = useState('rating')
+  const [sortKey, setSortKey] = useState('kd')
   const [asc, setAsc] = useState(false)
 
   const sorted = useMemo(() => {
@@ -61,8 +60,7 @@ export function PlayerTable({
     const filtered = q
       ? rows.filter(
           (r) =>
-            r.name.toLowerCase().includes(q) ||
-            r.id.includes(q),
+            r.name.toLowerCase().includes(q),
         )
       : rows
 
@@ -90,8 +88,8 @@ export function PlayerTable({
       setSortKey(c.key)
       setAsc(
         c.key === 'name' ||
-        c.key === 'role' ||
-        c.key === 'joined',
+        c.key === 'squadron' ||
+        c.key === 'registrationDate',
       )
     }
   }
@@ -111,7 +109,7 @@ export function PlayerTable({
 
         <label className="relative w-full sm:max-w-xs">
           <span className="sr-only">
-            Oyuncuları isim veya ID'ye göre ara.
+            Oyuncuları nicke göre ara.
           </span>
 
           <svg
@@ -153,8 +151,8 @@ export function PlayerTable({
       </div>
 
       {/* Table */}
-      <div className="max-h-[795px] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <table className="w-full table-fixed border-collapse text-left text-sm">
+      <div className="max-h-[795px] overflow-x-auto overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <table className="w-full min-w-[1100px] table-fixed border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10">
             <tr className="border-y border-white/[0.06] bg-[#242127] text-xs text-mute">
               <th
@@ -239,7 +237,7 @@ export function PlayerTable({
                       className={`px-4 py-3.5 tabular-nums ${
                         c.numeric ? 'text-right' : ''
                       } ${
-                        c.key === 'role' || c.key === 'joined'
+                        c.key === 'squadron' || c.key === 'registrationDate'
                           ? 'text-mute'
                           : 'text-bone/80'
                       } ${
@@ -284,7 +282,7 @@ export function PlayerTable({
         {rows.length > 0 &&
           rows.every((r) => r.stats === null) && (
             <p className="px-5 py-10 text-center text-sm text-mute">
-              {dash} Bu oyun modu ve dönem için istatistik bulunmuyor.
+                {dash} Bu oyun modu için War Thunder profil istatistiği bulunmuyor.
             </p>
           )}
       </div>
@@ -292,7 +290,7 @@ export function PlayerTable({
       {/* Footer */}
       <div className="border-t border-white/[0.05] px-5 py-3">
         <p className="text-xs text-mute/60">
-          Performanslarını karşılaştırmak için oyuncuları seçin. Detayları görüntülemek için oyuncu adına tıklayın.
+          War Thunder profil istatistiklerini karşılaştırın; son maç kayıtları ve diğer profil bilgileri için oyuncu adına tıklayın.
         </p>
       </div>
     </section>
