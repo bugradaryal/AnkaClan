@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { AnimatedGrid } from '../../components/common/AnimatedGrid'
 import { Navbar } from '../../components/layout/Navbar'
 import { Footer } from '../../components/layout/Footer'
 import { Button } from '../../components/ui/Button'
@@ -11,7 +12,10 @@ export default function NewsPage() {
   const visibleNews = news.slice(0, visibleCount)
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-wine-900 via-ink via-[40%] to-ink">
+    <div className="relative isolate min-h-screen bg-gradient-to-b from-wine-900 via-ink via-[40%] to-ink">
+      <div className="ambient-backdrop" aria-hidden="true">
+        <AnimatedGrid />
+      </div>
       <Navbar />
       <main className="mx-auto max-w-6xl px-5 pb-20 pt-28">
         <div className="flex items-end justify-between gap-4">

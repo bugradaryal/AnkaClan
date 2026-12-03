@@ -6,10 +6,11 @@ import { mkdtempSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { fileURLToPath } from 'node:url'
 
 const run = promisify(execFile)
-const script = new URL('./fetch-statshark.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
-const fixture = readFileSync(new URL('./fixtures/statshark-sample.json', import.meta.url), 'utf8')
+const script = fileURLToPath(new URL('./fetch-statshark.mjs', import.meta.url))
+const fixture = readFileSync(fileURLToPath(new URL('./fixtures/statshark-sample.json', import.meta.url)), 'utf8')
 
 async function withServer(handler, fn) {
   let requests = 0

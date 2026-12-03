@@ -3,7 +3,7 @@ import type { ModeStats, PeriodKey, Player } from '../../data/types'
 export interface Row {
   id: string
   name: string
-  role: number | null
+  role: number | string | null
   joinedAt: string | null
   activity: number | null
   stats: ModeStats | null

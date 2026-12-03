@@ -1,34 +1,90 @@
 export type PeriodKey = 'total' | 'monthly'
 
-/** One mode in one period. Every value can be null: the source leaves things out. */
-export interface ModeStats {
-  rating: number | null // StatShark mode rating ("wt8" in the JSON)
-  interaction: number | null
-  games: number | null
-  killsPerSpawn: number | null // not K/D; the source has no deaths
-  avgTeamPosition: number | null // fraction 0..1
-  winRate: number | null // fraction 0..1
-  avgScore: number | null
+export type ProfileMetric = number | string | null
+
+export interface WarThunderModeStats {
+  key: string
+  label: string
+  metrics: Record<string, ProfileMetric>
 }
 
-/** Keys are the source's mode names: air_arcade, air_realistic, tank_realistic, ... Only modes with data are present. */
+export interface WarThunderMatch {
+  mode: string | null
+  result: string | null
+  date: string | null
+  mission: string | null
+  vehicle: string | null
+  kills: ProfileMetric
+  deaths: ProfileMetric
+  score: ProfileMetric
+}
+
+export interface WarThunderProfile {
+  nick: string
+  fields: Record<string, ProfileMetric>
+  modes: WarThunderModeStats[]
+  metrics: Record<string, ProfileMetric>
+  matches: WarThunderMatch[]
+  navalHistory?: Record<string, NavalHistorySample[]>
+}
+
+export interface NavalHistorySample {
+  date: string
+  battles: number
+  targetsDestroyed: number | null
+}
+
+export interface WarThunderClanStats {
+  airTargetsDestroyed: ProfileMetric
+  groundTargetsDestroyed: ProfileMetric
+  deaths: ProfileMetric
+  flightTime: ProfileMetric
+}
+
+export interface WarThunderClanSummary {
+  name: string
+  description: string
+  createdAt: string | null
+  memberCount: number
+  ratingMode: string | null
+  squadronRating: number | null
+  activity: number | null
+  stats: WarThunderClanStats
+}
+
+/** One mode in one period. Values absent from the War Thunder source remain null. */
+export interface ModeStats {
+  rating: number | null
+  interaction: number | null
+  games: number | null
+  killsPerSpawn: number | null
+  avgTeamPosition: number | null
+  winRate: number | null
+  avgScore: number | null
+  kd: number | null
+}
+
+/** Keys are the display modes: air_arcade, air_realistic, tank_realistic, ... */
 export type PlayerModes = Record<string, Partial<Record<PeriodKey, ModeStats>>>
 
 export interface Player {
   id: string
   name: string
   joinedAt: string | null
-  role: number | null
+  role: string | number | null
   activity: { current: number | null; total: number | null; periods: Record<string, number> }
   personalRating: number | null
   modes: PlayerModes
+  warThunderProfile?: WarThunderProfile
 }
 
 export interface SquadData {
   schemaVersion: number
-  source: 'statshark'
+  source: 'statshark' | 'warthunder'
   importedAt: string
   sourceUpdatedAt: string | null
+  warThunderProfilesFetchedAt?: string
+  warThunderClan?: WarThunderClanSummary
   squad: {
     sourceId: string | null
     name: string | null

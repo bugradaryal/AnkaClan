@@ -1,10 +1,12 @@
+import { SCHEMA_VERSION } from './schema.js'
+
 // Turns the StatShark squad response (GET /api/stat/MakeSquadRequest/<squad id>) into the stable shape the site uses.
 // Shared by scripts/import-statshark.mjs and the tests. Field names come from a real response, not from guesses:
 //   basic{...}, players[]{ name, id, joinDate, role, activity{periodActivity,current,total}, rating,
 //   sr1rating{ <mode>{ total|monthly { wt8, interaction, total_games, general_stats{kills,position,win,score} } } } }
 // Values the source does not provide stay null. StatShark's own "suspicious" flags are not carried over.
 
-export const SCHEMA_VERSION = 2
+export { SCHEMA_VERSION }
 export const PERIODS = ['total', 'monthly']
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)

@@ -4,9 +4,10 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const script = new URL('./import-statshark.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
-const fixture = new URL('./fixtures/statshark-sample.json', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const script = fileURLToPath(new URL('./import-statshark.mjs', import.meta.url))
+const fixture = fileURLToPath(new URL('./fixtures/statshark-sample.json', import.meta.url))
 
 function run(dir, file, ...extra) {
   return spawnSync(process.execPath, [script, file, ...extra], { env: { ...process.env, DATA_DIR: dir }, encoding: 'utf8' })

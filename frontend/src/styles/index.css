@@ -52,14 +52,16 @@ body {
 
   -webkit-mask-image: radial-gradient(
     ellipse at 50% 45%,
-    #000 15%,
-    transparent 72%
+    #000 0% 26%,
+    rgba(0, 0, 0, .28) 72%,
+    rgba(0, 0, 0, .14) 100%
   );
 
   mask-image: radial-gradient(
     ellipse at 50% 45%,
-    #000 15%,
-    transparent 72%
+    #000 0% 26%,
+    rgba(0, 0, 0, .28) 72%,
+    rgba(0, 0, 0, .14) 100%
   );
 
   animation: grid-drift 28s linear infinite;
@@ -68,6 +70,75 @@ body {
 @keyframes grid-drift {
   to {
     background-position: 64px 64px;
+  }
+}
+
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 34rem at 12% 8%, rgba(128, 27, 49, .18), transparent 72%),
+    radial-gradient(42rem 36rem at 90% 72%, rgba(85, 34, 57, .17), transparent 75%);
+}
+
+.home-ambient-backdrop {
+  background: none;
+}
+
+.home-ambient-backdrop::before,
+.home-ambient-backdrop::after {
+  display: none;
+}
+
+.home-lower-background-image {
+  opacity: .3;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22rem);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22rem);
+}
+
+.ambient-backdrop .grid-bg {
+  opacity: .5;
+}
+
+.ambient-backdrop::before,
+.ambient-backdrop::after {
+  position: absolute;
+  top: 34%;
+  left: 80%;
+  width: min(86vw, 960px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.ambient-backdrop::before {
+  content: '';
+  background: repeating-radial-gradient(
+    circle,
+    transparent 0 74px,
+    rgba(195, 59, 82, .045) 75px 76px
+  );
+  mask-image: radial-gradient(circle, transparent 0 30%, #000 38% 70%, transparent 78%);
+}
+
+.ambient-backdrop::after {
+  content: '';
+  background: conic-gradient(
+    from 8deg,
+    transparent 0 300deg,
+    rgba(195, 59, 82, .11) 326deg,
+    transparent 352deg
+  );
+  mask-image: radial-gradient(circle, transparent 0 34%, #000 42% 70%, transparent 78%);
+  animation: stats-radar-turn 72s linear infinite;
+}
+
+@keyframes stats-radar-turn {
+  to {
+    transform: translate(-50%, -50%) rotate(1turn);
   }
 }
 
@@ -161,6 +232,10 @@ body {
   }
 
   .grid-bg {
+    animation: none;
+  }
+
+  .ambient-backdrop::after {
     animation: none;
   }
 

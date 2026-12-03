@@ -1,6 +1,6 @@
 
 import { useMemo, useState } from 'react'
-import { roleLabel } from '../../data/roles'
+import { roleLabel, roleSortOrder } from '../../data/roles'
 import {
   dash,
   formatDate,
@@ -23,7 +23,7 @@ interface Column {
 
 const columns: Column[] = [
   { key: 'name', label: 'Player', numeric: false, value: (r) => r.name, render: (r) => r.name },
-  { key: 'role', label: 'Role', numeric: false, value: (r) => r.role, render: (r) => roleLabel(r.role) },
+  { key: 'role', label: 'Role', numeric: false, value: (r) => roleSortOrder(r.role), render: (r) => roleLabel(r.role) },
   { key: 'joined', label: 'Joined', numeric: false, value: (r) => r.joinedAt, render: (r) => formatDate(r.joinedAt) },
   { key: 'activity', label: 'Activity', numeric: true, value: (r) => r.activity, render: (r) => formatNumber(r.activity) },
   { key: 'games', label: 'Games', numeric: true, value: (r) => r.stats?.games ?? null, render: (r) => formatNumber(r.stats?.games) },
