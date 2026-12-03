@@ -4,13 +4,13 @@ ANKA War Thunder community site. The frontend is React + TypeScript + Vite and i
 
 ## Player profile data
 
-GitHub Actions runs the War Thunder updater once a day and can also be started manually. It:
+GitHub Actions checks daily at 03:23 UTC and scheduled runs fetch War Thunder profiles at most once every 72 hours. Manual runs fetch immediately. It:
 
 1. Reads the current roster, member roles/activity/join dates, and clan profile summary from `https://warthunder.com/en/community/claninfo/ANKA`.
 2. Requests each member's `userinfo/?nick=...` page with the `CF_CLEARANCE` repository secret, the configured User-Agent, Turkish `Accept-Language`, and the profile URL as Referer.
 3. Validates the profile DOM and `historyFightTab` mode list, then parses profile fields and `.user-stat__list-row` statistics (plus supported legacy tables and recent-battle rows).
 4. Writes the clan summary, current roster's validated profiles, and a 32-day history of Naval battle/target counters to `frontend/public/data/player-profiles.json`. The history supports rolling monthly Naval deltas; it starts accumulating when this updater first runs with the history feature. An individual unavailable profile is logged and skipped so the rest can update; at least half the current roster must validate.
-5. Commits and pushes the file only when the parsed profile data changed, then builds and deploys the static site.
+5. Commits and pushes changed profile data or the successful-fetch timestamp, then builds and deploys the static site.
 
 The updater is intentionally sequential (one request per second by default). It rejects a clan roster that drops below half the previous validated roster, as well as an update where fewer than half of current profiles validate. A generic `Search Players` page title is not used to reject a profile: the parser checks for the profile nickname and real profile/statistics DOM instead. An unavailable or unparseable profile is skipped and reported; the output is replaced with the successfully validated current roster, so old nicknames no longer in the live roster are removed. If fewer than half validate, no data is replaced. A Cloudflare challenge still aborts the run and preserves the previous JSON. It does not attempt to create or renew Cloudflare clearance. No Playwright challenge-solving fallback is enabled: it would be unreliable on GitHub runner IPs and could not safely guarantee valid data.
 

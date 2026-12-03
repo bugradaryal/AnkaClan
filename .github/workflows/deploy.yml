@@ -44,15 +44,34 @@ jobs:
           CF_CLEARANCE: ${{ secrets.CF_CLEARANCE }}
           WT_USER_AGENT: ${{ vars.WT_USER_AGENT }}
         run: |
+          skip_fetch=false
+
           if [ "$EVENT_NAME" = "push" ] && [ -f public/data/player-profiles.json ]; then
             echo "Code push: keep the last validated profile data; scheduled/manual runs refresh it."
-          elif [ -n "$WT_COOKIE_HEADER" ] || [ -n "$CF_CLEARANCE" ]; then
-            node scripts/fetch-war-thunder-profiles.mjs
-          elif [ -f public/data/player-profiles.json ]; then
-            echo "::warning::WT_COOKIE_HEADER and CF_CLEARANCE are missing; retaining the last valid War Thunder profile JSON."
-          else
-            echo "::error::Set WT_COOKIE_HEADER or CF_CLEARANCE before the first profile update."
-            exit 1
+            skip_fetch=true
+          elif [ "$EVENT_NAME" = "schedule" ] && [ -f .profile-fetch-state ] && [ -f public/data/player-profiles.json ]; then
+            last_fetch=$(cat .profile-fetch-state)
+            if [[ "$last_fetch" =~ ^[0-9]+$ ]]; then
+              now=$(date -u +%s)
+              if (( now - last_fetch < 259200 )); then
+                echo "Skipping scheduled fetch; a successful fetch was less than 72 hours ago."
+                skip_fetch=true
+              fi
+            else
+              echo "::warning::Invalid profile fetch state; fetching now."
+            fi
+          fi
+
+          if [ "$skip_fetch" = false ]; then
+            if [ -n "$WT_COOKIE_HEADER" ] || [ -n "$CF_CLEARANCE" ]; then
+              node scripts/fetch-war-thunder-profiles.mjs
+              date -u +%s > .profile-fetch-state
+            elif [ -f public/data/player-profiles.json ]; then
+              echo "::warning::WT_COOKIE_HEADER and CF_CLEARANCE are missing; retaining the last valid War Thunder profile JSON."
+            else
+              echo "::error::Set WT_COOKIE_HEADER or CF_CLEARANCE before the first profile update."
+              exit 1
+            fi
           fi
 
       - name: Commit updated profile data
@@ -60,6 +79,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/player-profiles.json
+          if [ -f .profile-fetch-state ]; then
+            git add .profile-fetch-state
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "data: update War Thunder player profiles"
             git push
