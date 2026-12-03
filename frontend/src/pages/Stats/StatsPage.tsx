@@ -12,8 +12,7 @@ import { TopPlayers } from '../../features/squad/TopPlayers'
 import { toRows } from '../../features/squad/rows'
 import { site } from '../../config/site'
 import { CACHE_TTL_HOURS } from '../../data/loadSquad'
-import { formatAgo, formatDateTime, formatNumber } from '../../utils/format'
-import { numericMetric, numericValue } from '../../features/squad/rows'
+import { formatAgo, formatDate, formatDateTime, formatNumber } from '../../utils/format'
 
 const CompareChart = lazy(() => import('../../features/charts/CompareChart'))
 const MAX_COMPARE = 4
@@ -25,12 +24,13 @@ const VISIBLE_MODE_GROUPS = MODE_GROUPS.map((group) => ({
 
 export default function StatsPage() {
   const { data: result, isPending, isError, refetch } = useSquad()
-  const [mode, setMode] = useState<string>('historical')
+  const [mode, setMode] = useState<string>('tank_realistic')
+  const [period, setPeriod] = useState<PeriodKey>('total')
   const [selected, setSelected] = useState<string[]>([])
   const [openId, setOpenId] = useState<string | null>(null)
 
   const data = result?.data
-  const rows = data ? toRows(data.players, mode) : []
+  const rows = data ? toRows(data.players, mode, period) : []
   const openPlayer = data?.players.find((p) => p.id === openId) ?? null
   const comparePlayers = (data?.players ?? []).filter((player) => selected.includes(player.id))
   const activeModeGroup = MODE_GROUPS.find((group) => mode.startsWith(group.prefix)) ?? MODE_GROUPS[0]
@@ -191,7 +191,7 @@ export default function StatsPage() {
         </div>
 
         <div className="mt-8 space-y-10">
-          <TopPlayers rows={rows} onOpen={setOpenId} />
+          <TopPlayers rows={rows} period={period} onOpen={setOpenId} />
 
           {comparePlayers.length > 0 && (
             <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-6">
@@ -229,7 +229,7 @@ export default function StatsPage() {
 
 
       {openPlayer && (
-        <PlayerPanel key={openPlayer.id} player={openPlayer} initialMode={mode} onClose={() => setOpenId(null)} />
+        <PlayerPanel key={openPlayer.id} player={openPlayer} initialMode={mode} initialPeriod={period} onClose={() => setOpenId(null)} />
       )}
       <Footer />
     </div>

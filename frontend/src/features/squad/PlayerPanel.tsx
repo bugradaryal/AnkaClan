@@ -4,8 +4,8 @@ import { MODES, MODE_GROUPS, PERIODS } from '../../data/modes'
 import { roleLabel } from '../../data/roles'
 import type { PeriodKey, Player, ProfileMetric } from '../../data/types'
 import { formatDate, formatNumber, formatRate, formatTwoDecimals, formatWhole } from '../../utils/format'
-import { numericMetric, numericValue, winRate } from './rows'
 
+// Recharts is loaded only when a panel is opened, so the first page load stays small.
 const ModeChart = lazy(() => import('../charts/ModeChart'))
 
 const pill = (active: boolean, disabled = false) =>
@@ -20,15 +20,15 @@ const pill = (active: boolean, disabled = false) =>
 interface Props {
   player: Player
   initialMode: string
+  initialPeriod: PeriodKey
   onClose: () => void
 }
 
-export function PlayerPanel({ player, initialMode, onClose }: Props) {
-  const profile = player.warThunderProfile
-  const firstWithData = MODES.find((m) => profile?.modes.some((stat) => stat.key === m.key))?.key
-  const [mode, setMode] = useState(
-    firstWithData && profile?.modes.some((stat) => stat.key === initialMode) ? initialMode : (firstWithData ?? initialMode),
-  )
+export function PlayerPanel({ player, initialMode, initialPeriod, onClose }: Props) {
+  // Start on the mode the page is showing; if this player has no data there, on the first mode that has some.
+  const firstWithData = MODES.find((m) => player.modes[m.key])?.key
+  const [mode, setMode] = useState<string>(player.modes[initialMode] ? initialMode : (firstWithData ?? initialMode))
+  const [period, setPeriod] = useState<PeriodKey>(initialPeriod)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -72,7 +72,9 @@ export function PlayerPanel({ player, initialMode, onClose }: Props) {
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="break-words font-display text-4xl font-extrabold">{player.name}</h2>
-            <p className="mt-1 text-sm text-mute">War Thunder profile · Level {String(profile?.fields.level ?? '-')}</p>
+            <p className="mt-1 text-sm text-mute">
+              ID {player.id} · {roleLabel(player.role)} · Joined {formatDate(player.joinedAt)}
+            </p>
           </div>
           <button
             type="button"
@@ -84,9 +86,9 @@ export function PlayerPanel({ player, initialMode, onClose }: Props) {
         </div>
 
         <dl className="mt-5 grid grid-cols-3 gap-x-6 text-sm">
-          <Stat label="Level" value={numericValue(profile?.fields.level) == null ? '-' : formatWhole(numericValue(profile?.fields.level))} />
-          <Stat label="Registration date" value={String(profile?.fields.registrationDate ?? '-')} />
-          <Stat label="Squadron" value={String(profile?.fields.squadron ?? '-')} />
+          <Stat label="Activity" value={formatNumber(player.activity.total)} />
+          <Stat label="Current period" value={formatNumber(player.activity.current)} />
+          <Stat label="Personal squadron rating" value={formatNumber(player.personalRating)} />
         </dl>
 
         <div role="tablist" aria-label="Game mode" className="mt-6 grid grid-cols-3 gap-2">
@@ -125,35 +127,58 @@ export function PlayerPanel({ player, initialMode, onClose }: Props) {
             )
           })}
         </div>
-        <div className="mt-2 flex gap-2">
-          <span className="rounded-xl bg-wine-500/15 px-4 py-2 text-sm font-medium text-wine-300 ring-1 ring-wine-400/30">
-            Total
-          </span>
+        <div role="tablist" aria-label="Period" className="mt-2 flex gap-2">
+          {PERIODS.map((p) => {
+            const has = Boolean(periods?.[p.key])
+            return (
+              <button
+                key={p.key}
+                type="button"
+                role="tab"
+                aria-selected={period === p.key}
+                onClick={() => setPeriod(p.key)}
+                title={has ? undefined : 'No data for this period'}
+                className={pill(period === p.key, !has && period !== p.key)}
+              >
+                {p.label}
+              </button>
+            )
+          })}
         </div>
 
         <section className="mt-5 rounded-2xl border border-white/[0.07] bg-white/[0.035] p-6">
           <h3 className="text-center font-display text-2xl font-bold">{modeInfo?.label ?? mode}</h3>
           {!stats ? (
-            <p className="mt-4 text-center text-sm text-mute">No data for this mode.</p>
+            <p className="mt-4 text-center text-sm text-mute">
+              No {PERIODS.find((p) => p.key === period)?.label.toLowerCase()} data for this mode.
+            </p>
           ) : (
-            <dl className="mt-5 divide-y divide-white/[0.06] text-sm">
-              {Object.entries(metrics).map(([key, value]) => (
-                <Line key={key} label={labelFor(key)} value={displayMetric(key, value)} />
-              ))}
-              {numericMetric(stats, 'battles') !== null && numericMetric(stats, 'victories') !== null && (
-                <Line label="Win rate" value={formatRate(winRate(stats))} />
-              )}
-            </dl>
+            <>
+              <p className="mt-1 text-center text-xs text-mute">{PERIODS.find((p) => p.key === period)?.label}</p>
+              <p className="mt-4 text-center">
+                <span className="inline-block rounded-lg bg-wine-500/15 px-4 py-1.5 font-display text-3xl font-bold text-wine-300 ring-1 ring-wine-400/30">
+                  SR1: {formatWhole(stats.rating)}
+                </span>
+              </p>
+              <dl className="mt-5 divide-y divide-white/[0.06] text-sm">
+                <Line label="Win rate" value={formatRate(stats.winRate)} />
+                <Line label="Avg. team position" value={formatRate(stats.avgTeamPosition)} />
+                <Line label="Avg. kills/spawn" value={formatTwoDecimals(stats.killsPerSpawn)} />
+                <Line label="Average score" value={formatWhole(stats.avgScore)} />
+                <Line label="Interaction" value={formatWhole(stats.interaction)} />
+                <Line label="Total games" value={formatNumber(stats.games)} />
+              </dl>
+            </>
           )}
         </section>
 
         <section className="mt-5 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-6">
           <h3 className="font-display text-xl font-bold">
-            Battles and victories
+            Rating and kills/spawn
             <span className="ml-2 text-sm font-normal text-mute">({modeInfo?.label ?? mode})</span>
           </h3>
           <Suspense fallback={<p className="mt-2 text-sm text-mute">Loading chart...</p>}>
-            <ModeChart stats={stats} />
+            <ModeChart total={periods?.total} monthly={periods?.monthly} />
           </Suspense>
         </section>
 
