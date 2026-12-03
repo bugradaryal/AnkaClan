@@ -23,36 +23,65 @@ In **Settings → Secrets and variables → Actions**:
 
 The first successful run creates `player-profiles.json`; make sure the secret is configured before the first deployment of the profile-backed stats page. Later failed runs leave the last committed data untouched. `CF_CLEARANCE` is only passed to the workflow step that makes the War Thunder requests. Do not put account-session cookies such as identity or CSRF cookies in the repository, workflow, or logs; GitHub Actions is intentionally not configured to receive the full browser cookie bundle.
 
-## Data files and frontend
+## Data and history
+Each import writes (never deleting older ones):
+- `frontend/public/data/squad.json` - the latest data the site reads
+- `frontend/public/data/snapshots/<time>.json` - one snapshot per import (about 125 KB each)
+- `frontend/public/data/snapshots/index.json` - the list of snapshots
 
-- `frontend/public/data/squad.json` remains the source for StatShark ratings, interaction, win rate, score, and Top 5.
-- `frontend/public/data/player-profiles.json` supplements matching squad players with War Thunder profile fields and roster details, joined by nickname. It also contains the clan summary shown at the top of the statistics page.
-- `frontend/src/data/loadSquad.ts` loads the squad data and overlays validated War Thunder profile/clan details, then caches the combined result in localStorage for 24 hours. Existing StatShark `test_ship` stats are mapped to the matching Naval modes, preserving their standard columns and monthly values; War Thunder Naval battle counts fill in where StatShark has no total. New monthly battle counts use daily profile snapshots. The browser never contacts War Thunder directly.
+Players are identified by their StatShark `id` in every snapshot. `src/data/snapshotTools.js` (`diffSnapshots`) compares
+any two snapshots, and `src/data/history.ts` loads them: the base for future "change over time" charts (no page uses it yet).
 
-The HTML parser is deliberately isolated in `frontend/scripts/lib/war-thunder-profiles.mjs`. It handles the current profile selectors (`.user-profile`, `.user-profile__data-*`, and `.user-stat__list-row` with `arcadeFightTab`, `historyFightTab`, and `simulationFightTab`) as well as older fixture selectors (`#historyFightTab`, tables, `.stat-row`, and `.match-history__row`). Squadron tags are read from the profile's clan link. Secondary Aviation/Ground/Fleet metrics use prefixed keys to keep them distinct from mode totals. A separate profile K/D is calculated only when all three target-destruction counts and deaths are numeric; StatShark kills/spawn remains unchanged. Missing values are not invented.
+## What is shown (field names checked against a real response)
+| Site | Source field |
+|---|---|
+| Player, ID, joined, role | `name`, `id`, `joinDate`, `role` |
+| Activity | `activity.total` (also `activity.current`, and `periodActivity`, kept in the data) |
+| Personal squadron rating | `rating` (0 for everyone in the ANKA data) |
+| SR1 rating | `sr1rating.<mode>.<period>.wt8` (checked: a StatShark profile shows SR1 1356.75 for the player whose `wt8` is 1356.77) |
+| Interaction, Games | `interaction`, `total_games` |
+| Kills/spawn | `general_stats.kills` (StatShark "Kills per Spawn", **not** K/D: the source has no deaths) |
+| Avg. team position, Win rate | `general_stats.position`, `general_stats.win` (fractions, shown as %) |
+| Avg. score | `general_stats.score` |
+
+Modes shown: Air Realistic, Air Arcade, Ground Realistic, Ground Arcade (`tank_*` = ground), each as Total or Monthly.
+The data also has simulation, ship and helicopter modes; they are stored in the snapshots but not shown yet.
+
+Rules the importer follows: `-1` inside `general_stats` means "no data" and `wt8 = 0` means "rating not calculated";
+both become empty ("-"). Nothing is calculated or guessed. StatShark's own "suspicious" flags are not carried over.
+
+Not available: **Avg. SR1** (no such field in the response, and we do not estimate it), K/D, deaths, kills, assists, and
+StatShark's **Comparative rating** (a percentage that places a player among other players, shown next to SR1 on a
+StatShark profile; it is not in the squad response). SR1 is the absolute rating; the comparative figure is only a ranking of it.
+The squad's `squadronRating` (20,455,000) is not shown: its meaning could not be checked and it is far above the
+squadron ratings Gaijin's own pages show, so it stays out until it can be confirmed.
+Role names: role 0 is the commander (matches the creator id); the other codes follow War Thunder's rank order
+(Deputy, Officer, Sergeant, Er = Private, the lowest rank, 110 of 128 members) and fit the member counts, but StatShark does not document them. Fix them in `src/data/roles.ts`.
 
 ## Develop and validate
 
 ```powershell
 cd frontend
-npm ci
-npm run dev
-npm test
-npm run build
+npm install
+npm run dev      # http://localhost:5173  (the current data is already in public/data)
+npm test         # tests for the conversion, the history tools and the import script
 ```
 
-Run the updater locally after setting `CF_CLEARANCE` or a complete `WT_COOKIE_HEADER` in the environment:
+## Publish (GitHub Pages)
+1. Public GitHub repository (GitHub Pages is free only for public repositories), this folder as the repository root.
+2. Settings -> Pages -> Source: **GitHub Actions**. Optional variables (Settings -> Secrets and variables -> Actions -> Variables):
+   `SQUADRON_NAME`, `DISCORD_URL`, and `VITE_BASE` (only if the site is at `user.github.io/repo-name/`: set `/repo-name/`; empty for a custom domain).
+3. Push to `main` (or Actions -> "Import data and deploy" -> Run workflow).
+4. Custom domain: Settings -> Pages -> Custom domain, then the DNS records GitHub shows.
 
-```powershell
-npm run data:fetch-wt-profiles
-```
+## Where to change things
+| What | Where |
+|---|---|
+| Squadron name / Discord link | repository variables or `frontend/.env` |
+| Achievements on the home page | `frontend/src/features/achievements/achievements.ts` |
+| Role names | `frontend/src/data/roles.ts` |
+| Default table sort / column order | `frontend/src/features/squad/PlayerTable.tsx` (`useState('rating')` and the `columns` list) |
+| Modes shown | `frontend/src/data/modes.ts` |
+| Data conversion | `frontend/src/data/normalizeStatShark.js` |
 
-For local testing, start `npm run dev`; Vite opens the local `/cookie` page automatically. If it does not open, append `/cookie` to the printed local URL. The page accepts either a raw `cf_clearance` value or a complete single-line Cookie header and keeps it in this tab's `sessionStorage` while the local updater runs. The localhost-only endpoint passes the full header to curl without printing it. Use a fresh browser cookie; do not paste it into chat or commit it. The updater uses the same User-Agent, `Accept-Language`, profile Referer, cookie, and profile URL shape as the working curl request. A successful update may change `frontend/public/data/player-profiles.json`; it does not update GitHub or its Actions secret. Refresh the stats page after a local profile update to reload the clan card and member details. The `/cookie` route and endpoint are available only in the Vite development server, not in the deployed site. Use **Cookie kaydını sil** to clear the tab's saved value. GitHub Actions continues to use only `CF_CLEARANCE`; it does not use this full local Cookie header.
-
-The updater also accepts `WT_USER_AGENT` and `WT_REQUEST_DELAY_MS` (minimum 500 ms). Test-only endpoint overrides are `WT_PROFILE_BASE_URL` and `WT_CLAN_URL`.
-
-## Publish
-
-Configure GitHub Pages to use **GitHub Actions**, then push to `master` or use **Actions → Update War Thunder profiles and deploy → Run workflow**. Ordinary code pushes reuse the latest validated profiles; the scheduled and manual runs refresh them. The workflow retains the last valid profile file if the secret is absent but a valid file already exists. Before the first profile-backed deployment, configure the secret and run the workflow successfully.
-
-Optional repository variables: `SQUADRON_NAME`, `DISCORD_URL`, `VITE_BASE`, and `WT_USER_AGENT`.
+`archive/thunderskill/` holds the earlier ThunderSkill version of the data code (not used).

@@ -9,7 +9,7 @@ import {
   formatTwoDecimals,
   formatWhole,
 } from '../../utils/format'
-import type { Row } from './rows'
+import { numericMetric, numericValue, type Row, winRate } from './rows'
 
 type Value = number | string | null
 
@@ -51,7 +51,7 @@ export function PlayerTable({
   onOpen,
 }: Props) {
   const [query, setQuery] = useState('')
-  const [sortKey, setSortKey] = useState('rating')
+  const [sortKey, setSortKey] = useState('kd')
   const [asc, setAsc] = useState(false)
 
   const sorted = useMemo(() => {
@@ -61,8 +61,7 @@ export function PlayerTable({
     const filtered = q
       ? rows.filter(
           (r) =>
-            r.name.toLowerCase().includes(q) ||
-            r.id.includes(q),
+            r.name.toLowerCase().includes(q),
         )
       : rows
 
@@ -90,8 +89,8 @@ export function PlayerTable({
       setSortKey(c.key)
       setAsc(
         c.key === 'name' ||
-        c.key === 'role' ||
-        c.key === 'joined',
+        c.key === 'squadron' ||
+        c.key === 'registrationDate',
       )
     }
   }
@@ -111,7 +110,7 @@ export function PlayerTable({
 
         <label className="relative w-full sm:max-w-xs">
           <span className="sr-only">
-            Oyuncuları isim veya ID'ye göre ara.
+            Oyuncuları nicke göre ara.
           </span>
 
           <svg
@@ -153,8 +152,8 @@ export function PlayerTable({
       </div>
 
       {/* Table */}
-      <div className="max-h-[795px] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <table className="w-full table-fixed border-collapse text-left text-sm">
+      <div className="max-h-[795px] overflow-x-auto overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <table className="w-full min-w-[1100px] table-fixed border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10">
             <tr className="border-y border-white/[0.06] bg-[#242127] text-xs text-mute">
               <th
@@ -239,7 +238,7 @@ export function PlayerTable({
                       className={`px-4 py-3.5 tabular-nums ${
                         c.numeric ? 'text-right' : ''
                       } ${
-                        c.key === 'role' || c.key === 'joined'
+                        c.key === 'squadron' || c.key === 'registrationDate'
                           ? 'text-mute'
                           : 'text-bone/80'
                       } ${
@@ -284,7 +283,7 @@ export function PlayerTable({
         {rows.length > 0 &&
           rows.every((r) => r.stats === null) && (
             <p className="px-5 py-10 text-center text-sm text-mute">
-              {dash} Bu oyun modu ve dönem için istatistik bulunmuyor.
+                {dash} Bu oyun modu için War Thunder profil istatistiği bulunmuyor.
             </p>
           )}
       </div>
@@ -292,7 +291,7 @@ export function PlayerTable({
       {/* Footer */}
       <div className="border-t border-white/[0.05] px-5 py-3">
         <p className="text-xs text-mute/60">
-          Performanslarını karşılaştırmak için oyuncuları seçin. Detayları görüntülemek için oyuncu adına tıklayın.
+          War Thunder profil istatistiklerini karşılaştırın; son maç kayıtları ve diğer profil bilgileri için oyuncu adına tıklayın.
         </p>
       </div>
     </section>

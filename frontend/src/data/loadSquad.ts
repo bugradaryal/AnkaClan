@@ -239,7 +239,9 @@ function readCache(): CacheRecord | null {
       typeof record.checkedAt === 'string' &&
       !Number.isNaN(Date.parse(record.checkedAt)) &&
       record.data?.schemaVersion === SCHEMA_VERSION &&
-      record.data.players?.length > 0
+      record.data.players?.length > 0 &&
+      Boolean(record.data.warThunderProfilesFetchedAt) &&
+      record.data.players.every((player) => Boolean(player.warThunderProfile))
     return valid ? record : null
   } catch {
     return null

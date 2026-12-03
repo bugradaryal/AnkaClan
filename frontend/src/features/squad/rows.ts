@@ -1,24 +1,42 @@
-import type { ModeStats, PeriodKey, Player } from '../../data/types'
+import type { Player, ProfileMetric, WarThunderModeStats, WarThunderProfile } from '../../data/types'
 
 export interface Row {
   id: string
   name: string
   role: number | string | null
   joinedAt: string | null
-  activity: number | null
-  stats: ModeStats | null
+  profile: WarThunderProfile | null
+  stats: WarThunderModeStats | null
 }
 
-export function toRows(players: Player[], mode: string, period: PeriodKey): Row[] {
+export function toRows(players: Player[], mode: string): Row[] {
   return players.map((p) => ({
     id: p.id,
     name: p.name,
     role: p.role,
     joinedAt: p.joinedAt,
-    activity: p.activity.total,
-    stats: p.modes[mode]?.[period] ?? null,
+    profile: p.warThunderProfile ?? null,
+    stats: p.warThunderProfile?.modes.find((stat) => stat.key === mode) ?? null,
   }))
 }
 
-/** A rating from a handful of games says little, so the "top" list needs a minimum. */
-export const MIN_GAMES_FOR_TOP: Record<PeriodKey, number> = { total: 100, monthly: 20 }
+export const MIN_GAMES_FOR_TOP = 100
+
+export function numericValue(value: ProfileMetric | undefined): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string') {
+    const parsed = Number(value.replace(/,/g, ''))
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  return null
+}
+
+export function numericMetric(stats: WarThunderModeStats | null, key: string): number | null {
+  return numericValue(stats?.metrics[key])
+}
+
+export function winRate(stats: WarThunderModeStats | null): number | null {
+  const battles = numericMetric(stats, 'battles')
+  const victories = numericMetric(stats, 'victories')
+  return battles && victories !== null ? victories / battles : null
+}

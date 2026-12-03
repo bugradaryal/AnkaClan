@@ -1,22 +1,17 @@
 
-import type { PeriodKey } from '../../data/types'
-import { formatNumber, formatWhole } from '../../utils/format'
-import { MIN_GAMES_FOR_TOP, type Row } from './rows'
+import { formatNumber, formatRate, formatTwoDecimals } from '../../utils/format'
+import { MIN_GAMES_FOR_TOP, numericMetric, type Row, winRate } from './rows'
 
 export function TopPlayers({
   rows,
-  period,
   onOpen,
 }: {
   rows: Row[]
-  period: PeriodKey
   onOpen: (id: string) => void
 }) {
-  const min = MIN_GAMES_FOR_TOP[period]
-
   const top = rows
-    .filter((r) => r.stats?.rating != null && (r.stats.games ?? 0) >= min)
-    .sort((a, b) => (b.stats!.rating ?? 0) - (a.stats!.rating ?? 0))
+    .filter((r) => numericMetric(r.stats, 'kd') != null && (numericMetric(r.stats, 'battles') ?? 0) >= MIN_GAMES_FOR_TOP)
+    .sort((a, b) => (numericMetric(b.stats, 'kd') ?? 0) - (numericMetric(a.stats, 'kd') ?? 0))
     .slice(0, 5)
 
   if (top.length === 0) return null
@@ -35,7 +30,7 @@ export function TopPlayers({
             En iyi oyuncular
           </h2>
         </div>
-        <span className="text-xs text-mute">Top 5 · Rating</span>
+        <span className="text-xs text-mute">Top 5 · K/D</span>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -50,11 +45,11 @@ export function TopPlayers({
             <span className="rounded-full border border-wine-300/25 bg-wine-300/10 px-3 py-1 text-xs font-semibold tracking-wide text-wine-200">
               #01 · LİDER
             </span>
-            <span className="text-xs text-mute">TOP RATING</span>
+            <span className="text-xs text-mute">TOP K/D</span>
           </div>
 
           <div className="relative mt-5">
-            <p className="text-xs text-mute">En yüksek rating</p>
+            <p className="text-xs text-mute">En yüksek K/D</p>
             <h3 className="mt-2 break-words font-display text-2xl font-extrabold tracking-tight sm:text-5xl">
               {first.name}
             </h3>
@@ -64,35 +59,31 @@ export function TopPlayers({
             <div className="flex items-end justify-between p-1">
               <div>
                 <p className="font-display text-3xl font-bold tracking-tight text-wine-300">
-                  {formatWhole(leaderStats.rating)}
+                  {formatTwoDecimals(numericMetric(leaderStats, 'kd'))}
                 </p>
-                <p className="mt-1 text-xs text-mute">Rating puanı</p>
+                <p className="mt-1 text-xs text-mute">K/D oranı</p>
               </div>
 
               <div className="text-right">
                 <p className="text-lg font-semibold">
-                  {formatNumber(leaderStats.games)}
+                  {formatNumber(numericMetric(leaderStats, 'battles'))}
                 </p>
-                <p className="mt-1 text-xs text-mute">Maç</p>
+                <p className="mt-1 text-xs text-mute">Savaş</p>
               </div>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-white/[0.06] bg-black/20 p-3">
-                <p className="text-xs text-mute">K/D · Kills/Spawn</p>
+                <p className="text-xs text-mute">Zafer</p>
                 <p className="mt-1 font-display text-xl font-bold text-bone">
-                  {leaderStats.killsPerSpawn != null
-                    ? leaderStats.killsPerSpawn.toFixed(2)
-                    : '-'}
+                  {formatNumber(numericMetric(leaderStats, 'victories'))}
                 </p>
               </div>
 
               <div className="rounded-xl border border-white/[0.06] bg-black/20 p-3">
-                <p className="text-xs text-mute">Kazanma oranı</p>
+                <p className="text-xs text-mute">Win rate</p>
                 <p className="mt-1 font-display text-xl font-bold text-bone">
-                  {leaderStats.winRate != null
-                    ? `${(leaderStats.winRate * 100).toFixed(1)}%`
-                    : '-'}
+                  {formatRate(winRate(leaderStats))}
                 </p>
               </div>
             </div>
@@ -116,16 +107,16 @@ export function TopPlayers({
                   {r.name}
                 </span>
                 <span className="mt-1 block text-xs text-mute">
-                  {formatNumber(r.stats!.games)} maç
+                  {formatNumber(numericMetric(r.stats, 'battles'))} savaş
                 </span>
               </span>
 
               <span className="shrink-0 text-right">
                 <span className="block font-display text-xl font-bold">
-                  {formatWhole(r.stats!.rating)}
+                  {formatTwoDecimals(numericMetric(r.stats, 'kd'))}
                 </span>
                 <span className="text-[10px] uppercase tracking-wider text-mute">
-                  Rating
+                  K/D
                 </span>
               </span>
             </button>
@@ -134,7 +125,7 @@ export function TopPlayers({
       </div>
 
       <p className="mt-3 text-xs text-mute">
-        Bu oyun modu ve dönemde en az {min} maç oynayan oyuncular.
+        Bu oyun modunda en az {MIN_GAMES_FOR_TOP} savaş oynayan oyuncular.
       </p>
     </section>
   )
