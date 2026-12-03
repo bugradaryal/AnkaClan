@@ -38,11 +38,8 @@ function normalizeCookieHeader(input) {
     throw new Error('WT_COOKIE_HEADER must be a single-line Cookie header.')
   }
   const cookies = raw.split(';').map((part) => part.trim()).filter(Boolean)
-  if (
-    cookies.some((cookie) => !/^[^=\s;]+=[^;]*$/.test(cookie)) ||
-    !cookies.some((cookie) => /^cf_clearance=.+/i.test(cookie))
-  ) {
-    throw new Error('WT_COOKIE_HEADER must contain valid cookies and a cf_clearance value.')
+  if (cookies.some((cookie) => !/^[^=\s;]+=[^;]*$/.test(cookie))) {
+    throw new Error('WT_COOKIE_HEADER must contain valid name=value cookies.')
   }
   return cookies.join('; ')
 }

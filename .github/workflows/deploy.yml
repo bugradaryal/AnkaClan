@@ -40,17 +40,18 @@ jobs:
       - name: Fetch and validate War Thunder profiles
         env:
           EVENT_NAME: ${{ github.event_name }}
+          WT_COOKIE_HEADER: ${{ secrets.WT_COOKIE_HEADER }}
           CF_CLEARANCE: ${{ secrets.CF_CLEARANCE }}
           WT_USER_AGENT: ${{ vars.WT_USER_AGENT }}
         run: |
           if [ "$EVENT_NAME" = "push" ] && [ -f public/data/player-profiles.json ]; then
             echo "Code push: keep the last validated profile data; scheduled/manual runs refresh it."
-          elif [ -n "$CF_CLEARANCE" ]; then
+          elif [ -n "$WT_COOKIE_HEADER" ] || [ -n "$CF_CLEARANCE" ]; then
             node scripts/fetch-war-thunder-profiles.mjs
           elif [ -f public/data/player-profiles.json ]; then
-            echo "::warning::CF_CLEARANCE is missing; retaining the last valid War Thunder profile JSON."
+            echo "::warning::WT_COOKIE_HEADER and CF_CLEARANCE are missing; retaining the last valid War Thunder profile JSON."
           else
-            echo "::error::Set the CF_CLEARANCE repository secret before the first profile update."
+            echo "::error::Set WT_COOKIE_HEADER or CF_CLEARANCE before the first profile update."
             exit 1
           fi
 
