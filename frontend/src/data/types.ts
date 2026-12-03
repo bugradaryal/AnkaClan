@@ -84,10 +84,7 @@ export interface SquadData {
   importedAt: string
   sourceUpdatedAt: string | null
   warThunderProfilesFetchedAt?: string
-<<<<<<< HEAD
   warThunderClan?: WarThunderClanSummary
-=======
->>>>>>> 863299380f78f38508dfbfe43554efa44cb12441
   squad: {
     sourceId: string | null
     name: string | null
